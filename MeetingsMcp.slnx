@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MeetingsMcp.Core/MeetingsMcp.Core.csproj" />
+    <Project Path="src/MeetingsMcp.Host/MeetingsMcp.Host.csproj" />
+    <Project Path="src/MeetingsMcp.Infra/MeetingsMcp.Infra.csproj" />
+  </Folder>
+</Solution>

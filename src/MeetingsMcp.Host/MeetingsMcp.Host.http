@@ -1,0 +1,6 @@
+@MeetingsMcp.Host_HostAddress = http://localhost:5178
+
+GET {{MeetingsMcp.Host_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
