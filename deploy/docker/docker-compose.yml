@@ -1,2 +1,36 @@
-﻿services:
-  
+name: meetings_mcp
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: meetings
+      POSTGRES_USER: meetings
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-development-password}
+    volumes:
+      - meetings-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U meetings -d meetings"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  app:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      ConnectionStrings__Meetings: Host=db;Database=meetings;Username=meetings;Password=${POSTGRES_PASSWORD:-local-development-password}
+      Teams__0__TeamId: 1
+      Teams__0__Name: Разработка
+      Teams__0__ApiKey: ${ALPHA_API_KEY:-alpha-local-development-key-001}
+      Teams__1__TeamId: 2
+      Teams__1__Name: Продукт
+      Teams__1__ApiKey: ${BETA_API_KEY:-beta-local-development-key-002}
+      SeedDemoData: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  meetings-data:
