@@ -1,6 +1,25 @@
-@MeetingsMcp.Host_HostAddress = http://localhost:5178
-
-GET {{MeetingsMcp.Host_HostAddress}}/weatherforecast/
-Accept: application/json
+@baseUrl = http://localhost:8080
+@apiKey = alpha-local-development-key-001
 
 ###
+GET {{baseUrl}}/health
+
+###
+GET {{baseUrl}}/api/meetings?query=планирование&take=50
+Authorization: Bearer {{apiKey}}
+
+###
+POST {{baseUrl}}/api/meetings
+Authorization: Bearer {{apiKey}}
+Content-Type: application/json
+
+{
+  "subject": "Планирование релиза",
+  "date": "2026-12-09",
+  "transcript": "Анна: Какие задачи остались перед релизом? Дмитрий: Нужно завершить проверку поиска. Мария: Подготовлю отчёт по тестированию к пятнице.",
+  "summary": "Дмитрий завершит проверку поиска, Мария подготовит отчёт по тестированию к пятнице."
+}
+
+###
+GET {{baseUrl}}/api/meetings/1
+Authorization: Bearer {{apiKey}}
