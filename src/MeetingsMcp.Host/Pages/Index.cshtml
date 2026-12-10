@@ -1,0 +1,43 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Архив встреч";
+    var culture = System.Globalization.CultureInfo.GetCultureInfo("ru-RU");
+}
+<section class="archive-hero">
+    <h1 class="display-title">Архив встреч</h1>
+    <a asp-page="/Meetings/Create" class="btn btn-dark">Добавить протокол</a>
+</section>
+<section class="archive-list" aria-labelledby="list-title">
+    <h2 id="list-title" class="visually-hidden">@(Model.HasFilters ? "Результаты поиска" : "Все протоколы")</h2>
+    <form method="get" class="filter-form">
+        <div class="filter-search"><label asp-for="Query" class="form-label">Тема или фрагмент разговора</label><input asp-for="Query" class="form-control" placeholder="Найти в протоколах…" maxlength="300" type="search" /></div>
+        <div><label asp-for="From" class="form-label">С даты</label><input asp-for="From" class="form-control" type="date" /></div>
+        <div><label asp-for="To" class="form-label">По дату</label><input asp-for="To" class="form-control" type="date" /></div>
+        <button class="btn btn-dark" type="submit">Найти</button>
+    </form>
+    <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+    @if (Model.HasFilters)
+    {
+        <div class="filter-state"><span>Применены фильтры</span><a asp-page="/Index">Сбросить</a></div>
+    }
+    @if (Model.Meetings.Count > 0)
+    {
+        <div class="table-responsive">
+            <table class="table meeting-table">
+                <thead><tr><th scope="col">Дата</th><th scope="col">Тема встречи</th></tr></thead>
+                <tbody>
+                    @foreach (var meeting in Model.Meetings)
+                    {
+                        <tr><td class="meeting-date"><time datetime="@meeting.Date.ToString("yyyy-MM-dd")">@meeting.Date.ToString("dd MMM yyyy", culture)</time></td><td><a class="meeting-link" asp-page="/Meetings/Details" asp-route-id="@meeting.Id">@meeting.Subject</a></td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="list-footer"><span>На странице: @Model.Meetings.Count.ToString("D2")</span><nav aria-label="Страницы"><span class="page-label">Страница @Model.PageNumber</span>@if (Model.PageNumber > 1) { <a asp-page="/Index" asp-route-query="@Model.Query" asp-route-from="@Model.From?.ToString("yyyy-MM-dd")" asp-route-to="@Model.To?.ToString("yyyy-MM-dd")" asp-route-pageNumber="@(Model.PageNumber - 1)">← Назад</a> }@if (Model.HasNext) { <a asp-page="/Index" asp-route-query="@Model.Query" asp-route-from="@Model.From?.ToString("yyyy-MM-dd")" asp-route-to="@Model.To?.ToString("yyyy-MM-dd")" asp-route-pageNumber="@(Model.PageNumber + 1)">Далее →</a> }</nav></div>
+    }
+    else if (ViewData.ModelState.IsValid)
+    {
+        <div class="empty-state"><h3>@(Model.HasFilters ? "Ничего не найдено" : "Встреч пока нет")</h3><p>@(Model.HasFilters ? "Попробуйте другой запрос или расширьте диапазон дат." : "Добавьте первый протокол встречи.")</p>@if (Model.HasFilters) { <a class="btn btn-outline-dark" asp-page="/Index">Показать все встречи</a> } else { <a class="btn btn-dark" asp-page="/Meetings/Create">Добавить протокол</a> }</div>
+    }
+</section>
