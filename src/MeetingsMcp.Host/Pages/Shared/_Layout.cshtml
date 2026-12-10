@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] — Протокол</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/bootstrap.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <a class="skip-link" href="#content">Перейти к содержимому</a>
+    <div class="workspace">
+        <aside class="sidebar">
+            <a class="brand" asp-page="/Index">Протокол</a>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <nav aria-label="Основная навигация">
+                    <a class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Index" ? "is-active" : "")" asp-page="/Index">Все встречи</a>
+                    <a class="nav-item @(ViewContext.RouteData.Values["page"]?.ToString() == "/Meetings/Create" ? "is-active" : "")" asp-page="/Meetings/Create">Добавить протокол</a>
+                </nav>
+                <div class="sidebar-bottom">
+                    <div class="team-label">Команда</div>
+                    <div class="team-name">@User.Identity.Name</div>
+                    <form method="post" asp-page="/Logout"><button class="text-action" type="submit">Выйти</button></form>
+                </div>
+            }
+        </aside>
+        <div class="main-shell">
+            <main id="content" class="main-content">@RenderBody()</main>
+        </div>
+    </div>
+</body>
+</html>
