@@ -28,8 +28,32 @@ var connectionString = builder.Configuration.GetConnectionString("Meetings")
 
 builder.Services
     .AddAuthentication("TeamKey")
+    .AddCookie("Dashboard", options =>
+    {
+        options.LoginPath = "/Login";
+        options.Cookie.Name = "Meetings.Dashboard";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.ExpireTimeSpan = TimeSpan.FromHours(8);
+        options.Events.OnValidatePrincipal = context =>
+        {
+            var credentials = context.HttpContext.RequestServices.GetRequiredService<TeamCredentials>();
+            if (context.Principal is null || !credentials.IsCurrent(context.Principal))
+            {
+                context.RejectPrincipal();
+            }
+            return Task.CompletedTask;
+        };
+    })
     .AddScheme<AuthenticationSchemeOptions, TeamAuthentication>("TeamKey", _ => { });
-builder.Services.AddAuthorization();
+builder.Services.AddSingleton<TeamCredentials>();
+builder.Services.AddAuthorization(options => options.AddPolicy("Dashboard", policy =>
+    policy.AddAuthenticationSchemes("Dashboard").RequireAuthenticatedUser()));
+builder.Services.AddRazorPages(options =>
+{
+    options.Conventions.AuthorizeFolder("/", "Dashboard");
+    options.Conventions.AllowAnonymousToPage("/Login");
+});
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentTeam, CurrentTeam>();
 builder.Services.AddScoped<IMeetingService, MeetingService>();
@@ -41,6 +65,7 @@ builder.Services.AddMeetingMcp();
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -56,6 +81,7 @@ if (app.Environment.IsDevelopment())
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapMeetingEndpoints();
 app.MapMeetingMcp();
+app.MapRazorPages();
 
 app.Run();
 
