@@ -1,0 +1,20 @@
+@page "/meetings/{id:int}"
+@model MeetingsMcp.Host.Pages.Meetings.DetailsModel
+@{
+    ViewData["Title"] = Model.Meeting?.Subject ?? "Протокол не найден";
+}
+<a class="back-link" asp-page="/Index">К архиву встреч</a>
+@if (Model.Meeting is { } meeting)
+{
+    @if (TempData["Created"] is not null)
+    {
+        <div class="saved-notice" role="status">Протокол сохранён.</div>
+    }
+    <header class="document-heading"><h1 class="meeting-title">@meeting.Subject</h1><div class="document-meta"><time datetime="@meeting.Date.ToString("yyyy-MM-dd")">@meeting.Date.ToString("dd MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("ru-RU"))</time><span>@User.Identity?.Name</span></div></header>
+    <section class="reading-section"><div class="section-caption"><h2>Резюме</h2></div><div class="summary-block document-text">@meeting.Summary</div></section>
+    <section class="reading-section"><div class="section-caption"><h2>Транскрипция</h2></div><div class="transcript-block document-text">@meeting.Transcript</div></section>
+}
+else
+{
+    <div class="empty-state"><h1>Встреча не найдена</h1><p>Проверьте ссылку или вернитесь к протоколам вашей команды.</p><a asp-page="/Index" class="btn btn-dark">Открыть архив</a></div>
+}
