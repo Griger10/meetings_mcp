@@ -1,0 +1,17 @@
+@page
+@model LoginModel
+@{
+    ViewData["Title"] = "Вход";
+}
+<div class="login-composition">
+    <section class="login-panel" aria-labelledby="login-title">
+        <h1 id="login-title">Вход в архив</h1>
+        <p class="muted-copy">Введите ключ команды, чтобы открыть её протоколы.</p>
+        <form method="post">
+            <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+            <label asp-for="Key" class="form-label">Ключ команды</label>
+            <input asp-for="Key" type="password" value="" class="form-control" autocomplete="current-password" required />
+            <button type="submit" class="btn btn-dark w-100 mt-4">Войти</button>
+        </form>
+    </section>
+</div>
