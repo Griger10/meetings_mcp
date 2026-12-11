@@ -18,6 +18,8 @@ The Russian-language Razor Pages dashboard uses local Bootstrap CSS and a minima
 
 ## Authentication and endpoints
 
+Open a meeting card and select «Редактировать» to update its subject, date, summary and transcript at `/meetings/{id}/edit`. Saving returns to the card with a confirmation. Only meetings owned by the signed-in team can be edited.
+
 Send `Authorization: Bearer <key>` with every REST or MCP request.
 
 | Demo team | Default key |
