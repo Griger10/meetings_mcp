@@ -6,11 +6,12 @@
 <a class="back-link" asp-page="/Index">К архиву встреч</a>
 @if (Model.Meeting is { } meeting)
 {
-    @if (TempData["Created"] is not null)
+    @if (TempData["Created"] is not null || TempData["Updated"] is not null)
     {
         <div class="saved-notice" role="status">Протокол сохранён.</div>
     }
     <header class="document-heading"><h1 class="meeting-title">@meeting.Subject</h1><div class="document-meta"><time datetime="@meeting.Date.ToString("yyyy-MM-dd")">@meeting.Date.ToString("dd MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("ru-RU"))</time><span>@User.Identity?.Name</span></div></header>
+    <a asp-page="/Meetings/Edit" asp-route-id="@meeting.Id" class="btn btn-outline-dark mb-4">Редактировать</a>
     <section class="reading-section"><div class="section-caption"><h2>Резюме</h2></div><div class="summary-block document-text">@meeting.Summary</div></section>
     <section class="reading-section"><div class="section-caption"><h2>Транскрипция</h2></div><div class="transcript-block document-text">@meeting.Transcript</div></section>
 }

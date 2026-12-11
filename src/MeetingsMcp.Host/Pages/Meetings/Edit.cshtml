@@ -1,0 +1,44 @@
+@page "/meetings/{id:int}/edit"
+@model MeetingsMcp.Host.Pages.Meetings.EditModel
+@{
+    ViewData["Title"] = "Редактирование протокола";
+}
+<a class="back-link" asp-page="/Meetings/Details" asp-route-id="@Model.MeetingId">К протоколу встречи</a>
+<header class="document-heading"><h1>Редактирование протокола</h1></header>
+<form method="post" class="document-form">
+    <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+    <section class="form-section">
+        <div class="form-fields">
+            <div class="mb-4">
+                <label asp-for="Input.Subject" class="form-label">Тема встречи</label>
+                <input asp-for="Input.Subject" class="form-control" maxlength="300" required />
+                <span asp-validation-for="Input.Subject" class="field-error"></span>
+            </div>
+            <div class="date-field">
+                <label asp-for="Input.Date" class="form-label">Дата встречи</label>
+                <input asp-for="Input.Date" type="date" class="form-control" required />
+                <span asp-validation-for="Input.Date" class="field-error"></span>
+            </div>
+        </div>
+    </section>
+    <section class="form-section">
+        <div class="form-fields">
+            <label asp-for="Input.Summary" class="form-label">Резюме</label>
+            <textarea asp-for="Input.Summary" class="form-control" rows="6" maxlength="100000" required></textarea>
+            <span asp-validation-for="Input.Summary" class="field-error"></span>
+        </div>
+    </section>
+    <section class="form-section">
+        <div class="form-fields">
+            <label asp-for="Input.Transcript" class="form-label">Транскрипция</label>
+            <textarea asp-for="Input.Transcript" class="form-control" rows="12" maxlength="1000000" required></textarea>
+            <span asp-validation-for="Input.Transcript" class="field-error"></span>
+        </div>
+    </section>
+    <div class="form-actions">
+        <div>
+            <a asp-page="/Meetings/Details" asp-route-id="@Model.MeetingId" class="btn btn-outline-dark">Отмена</a>
+            <button type="submit" class="btn btn-dark">Сохранить изменения</button>
+        </div>
+    </div>
+</form>
