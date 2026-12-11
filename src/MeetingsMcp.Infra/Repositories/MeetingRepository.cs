@@ -52,4 +52,16 @@ public sealed class MeetingRepository(MeetingsDbContext db) : IMeetingRepository
             .Select(x => new MeetingListItem(x.Id, x.Subject, x.Date))
             .ToListAsync(ct);
     }
+
+    public async Task<int> EditAsync(Meeting meeting, CancellationToken ct = default)
+    {
+        var affected = await db.Meetings
+            .Where(x => x.TeamId == meeting.TeamId && x.Id == meeting.Id)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(x => x.Subject, meeting.Subject)
+                .SetProperty(x => x.Date, meeting.Date)
+                .SetProperty(x => x.Transcript, meeting.Transcript)
+                .SetProperty(x => x.Summary, meeting.Summary), ct);
+        return affected == 0 ? -1 : meeting.Id;
+    }
 }

@@ -7,6 +7,22 @@ public sealed class MeetingService(IMeetingRepository repository, ICurrentTeam t
 {
     public async Task<int> CreateAsync(CreateMeetingRequest request, CancellationToken ct = default)
     {
+        Validate(request);
+
+        var meeting = new Meeting
+        {
+            TeamId = team.Id,
+            Subject = request.Subject.Trim(),
+            Date = request.Date,
+            Transcript = request.Transcript.Trim(),
+            Summary = request.Summary.Trim()
+        };
+
+        return await repository.AddAsync(meeting, ct);
+    }
+
+    private static void Validate(CreateMeetingRequest request)
+    {
         var results = new List<ValidationResult>();
         Validator.TryValidateObject(request, new ValidationContext(request), results, true);
         var errors = results
@@ -22,17 +38,6 @@ public sealed class MeetingService(IMeetingRepository repository, ICurrentTeam t
         {
             throw new MeetingValidationException(errors);
         }
-
-        var meeting = new Meeting
-        {
-            TeamId = team.Id,
-            Subject = request.Subject.Trim(),
-            Date = request.Date,
-            Transcript = request.Transcript.Trim(),
-            Summary = request.Summary.Trim()
-        };
-
-        return await repository.AddAsync(meeting, ct);
     }
 
     public async Task<IReadOnlyList<MeetingListItem>> SearchAsync(
@@ -56,4 +61,26 @@ public sealed class MeetingService(IMeetingRepository repository, ICurrentTeam t
 
     public Task<Meeting?> GetAsync(int id, CancellationToken ct = default) =>
         repository.GetByIdAsync(team.Id, id, ct);
+
+    public async Task<int> EditAsync(int id, EditMeetingRequest request, CancellationToken ct = default)
+    {
+        var protocol = await GetAsync(id, ct);
+        if (protocol == null)
+        {
+            return -1;
+        }
+
+        var updated = new CreateMeetingRequest(
+            request.Subject ?? protocol.Subject,
+            request.Date ?? protocol.Date,
+            request.Transcript ?? protocol.Transcript,
+            request.Summary ?? protocol.Summary);
+        Validate(updated);
+
+        protocol.Subject = updated.Subject.Trim();
+        protocol.Date = updated.Date;
+        protocol.Transcript = updated.Transcript.Trim();
+        protocol.Summary = updated.Summary.Trim();
+        return await repository.EditAsync(protocol, ct);
+    }
 }

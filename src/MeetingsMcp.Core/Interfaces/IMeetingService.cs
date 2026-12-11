@@ -4,6 +4,8 @@ public interface IMeetingService
 {
     Task<int> CreateAsync(CreateMeetingRequest request, CancellationToken ct = default);
 
+    Task<int> EditAsync(int id, EditMeetingRequest request, CancellationToken ct = default);
+
     Task<IReadOnlyList<MeetingListItem>> SearchAsync(
         string? query = null,
         DateOnly? from = null,
