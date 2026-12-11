@@ -64,3 +64,6 @@ migrate:
 
 db-shell:
     {{compose}} exec db psql --username meetings --dbname meetings
+
+mcp-inspector:
+    npx.cmd @modelcontextprotocol/inspector
