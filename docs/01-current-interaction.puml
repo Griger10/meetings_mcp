@@ -1,0 +1,68 @@
+@startuml
+title Meetings MCP • Текущие сценарии доступа
+hide footbox
+autonumber
+actor "Сотрудник" as user
+participant "REST-клиент" as api
+participant "MCP-клиент" as agent
+box "ASP.NET Core" #E9F3FA
+participant "HTTP / авторизация" as web
+participant "MeetingService" as svc
+participant "Репозиторий\nEF Core" as repo
+end box
+database PostgreSQL as db
+group Веб-интерфейс
+user -> web : POST /Login с ключом команды
+web --> user : Cookie Dashboard
+user -> web : Создание или правка через форму\nCookie + CSRF-токен
+web -> svc : Сохранить протокол
+svc -> repo : Создать или обновить в своей команде
+repo -> db : INSERT или UPDATE
+db --> repo : Сохранено
+repo --> svc : ID
+svc --> web : ID
+web --> user : Переход на /meetings/{id}
+end
+group REST • Bearer в каждом запросе
+api -> web : POST /api/meetings
+web -> svc : Создать встречу
+svc -> repo : Добавить с текущим TeamId
+repo -> db : INSERT
+db --> repo : ID
+repo --> svc : ID
+svc --> web : ID
+web --> api : 201 Created + Location
+api -> web : GET /api/meetings или /api/meetings/{id}
+web -> svc : Поиск или чтение
+svc -> repo : Запрос в рамках команды
+repo -> db : SELECT по TeamId и фильтрам
+db --> repo : Данные
+repo --> svc : Результат
+svc --> web : Список или карточка
+web --> api : JSON или 404 для недоступного ID
+end
+group MCP • POST /mcp • Streamable HTTP без состояния сессии
+agent -> web : initialize, затем tools/list
+web --> agent : Два инструмента чтения
+agent -> web : search_meetings(query, from, to, skip, take)
+web -> svc : Поиск
+svc -> repo : Фильтры и пагинация
+repo -> db : TeamId, даты, ILIKE по теме и транскрипту
+db --> repo : Страница встреч
+repo --> svc : Список
+svc --> web : ID, тема, дата
+web --> agent : Результаты поиска
+agent -> web : get_meeting_summary(id)
+web -> svc : Получить саммари
+svc -> repo : Найти встречу команды
+repo -> db : SELECT по TeamId и ID
+db --> repo : Встреча или нет строки
+repo --> svc : Результат
+svc --> web : Саммари или отсутствие встречи
+web --> agent : Текст или isError (Meeting not found)
+end
+note over api,web
+REST и MCP требуют Bearer в каждом запросе.
+Без действующего ключа — HTTP 401 до вызова сервиса.
+end note
+@enduml

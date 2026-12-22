@@ -1,0 +1,84 @@
+@startuml
+title Meetings MCP • Целевой сценарий в Docker Swarm
+hide footbox
+autonumber
+actor "Сотрудник" as u
+participant "MCP-клиент" as m
+participant "Traefik" as lb
+participant "FastAPI\nлюбая реплика" as api
+participant "Code Mode\nпесочница" as js
+database "PostgreSQL\n+ pgvector" as db
+collections S3
+queue Redis
+participant "GPU-воркер" as gpu
+participant "AI-воркер" as worker
+participant "LLM / embeddings" as ai
+participant "Планировщик" as timer
+participant "Воркер доставки" as send
+participant "Мессенджер" as chat
+group Загрузка и асинхронная обработка
+u -> lb : Запись встречи + сессия SSO
+lb -> api : Загрузка
+api -> api : Проверить доступ к команде
+api -> S3 : Сохранить аудио
+api -> db : Создать встречу со статусом обработки
+api -> Redis : Задание транскрипции с ID и версией
+api --> lb : 202 Accepted + ID
+lb --> u : Карточка со статусом
+gpu -> Redis : Взять задание из очереди транскрипции
+gpu -> S3 : Получить запись
+gpu -> db : Сохранить речь по сегментам и таймкоды
+gpu -> Redis : Поставить анализ в очередь
+worker -> Redis : Взять задание анализа
+worker -> db : Прочитать актуальную версию сегментов
+worker -> ai : Саммари, поручения и embeddings
+ai --> worker : Структурированный результат и векторы
+worker -> db : Сохранить индекс, источники и черновики поручений
+end
+group Поиск по архиву через MCP
+m -> lb : POST /mcp с токеном
+lb -> api : Запрос к доступной реплике
+alt Классический MCP
+  api -> api : Выбрать инструмент поиска
+else Code Mode
+  api --> lb : Каталог доступных операций по search_tools
+  lb --> m : Схемы и типы
+  m -> lb : execute(code) с токеном
+  lb -> api : Независимый запрос
+  api -> js : Запустить код с лимитами
+  js -> api : Вызвать поиск через SDK от имени пользователя
+end
+api -> api : Проверить права на операцию
+api -> ai : Вектор вопроса
+ai --> api : Embedding
+api -> db : Гибридный поиск только среди доступных встреч
+db --> api : Фрагменты с ID и таймкодами
+api -> ai : Вопрос и разрешённые источники
+ai --> api : Ответ с цитатами
+opt Code Mode
+  api --> js : Результат вызова SDK
+  js --> api : Итог сценария
+end
+api --> lb : Ответ и ссылки на встречи
+lb --> m : MCP result
+end
+group Подтверждение и доставка напоминания
+u -> lb : Подтвердить исполнителя и срок
+lb -> api : Запрос на изменение
+api -> db : Проверить права и сохранить подтверждение
+api --> lb : Успешно
+lb --> u : Задача подтверждена
+timer -> db : Выбрать наступившие сроки
+timer -> Redis : Задание с уникальным ключом доставки
+send -> Redis : Взять задание
+send -> db : Проверить актуальность и занять ключ атомарно
+alt Задача активна и отправка разрешена
+  send -> chat : Напоминание со ссылкой
+  chat --> send : Подтверждение приёма
+  send -> db : Отметить отправку
+  chat -> u : Уведомление
+else Отмена или повтор
+  send -> send : Пропустить задание
+end
+end
+@enduml

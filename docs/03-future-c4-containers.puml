@@ -1,0 +1,47 @@
+@startuml
+!include <C4/C4_Container>
+title Meetings MCP • Целевая архитектура • C4, уровень 2
+Person(user, "Сотрудник", "Загружает записи, проверяет поручения")
+System_Ext(client, "MCP-клиент", "Корпоративный AI-агент")
+System_Ext(idp, "SSO", "Поставщик идентификации")
+System_Ext(chat, "Мессенджер", "Доставка напоминаний")
+System_Ext(ai, "AI-сервисы", "LLM и embeddings")
+System_Boundary(system, "Meetings MCP") {
+  Boundary(swarm, "Docker Swarm • overlay-сеть", "Кластер") {
+    Container(edge, "Входной прокси", "Traefik", "TLS, маршрутизация, 2+ реплики")
+    Container(api, "Веб, REST и MCP", "FastAPI / Python", "Без состояния сессии, 2+ реплики. Реестр операций, права, RAG")
+    Container(code, "Code Mode", "Изолированный JS runtime", "По запросу. Ограниченный SDK только для чтения")
+    Container(worker, "Обработка встреч", "Celery / Python", "N реплик. Саммари, задачи и индексация")
+    Container(stt, "Транскрипция", "Whisper", "Отдельная очередь, размещение на GPU-узлах")
+    Container(timer, "Планировщик", "Python", "Одна активная реплика выбирает напоминания по сроку")
+    Container(send, "Уведомления", "Celery", "N реплик. Проверка статуса и доставка")
+  }
+  Boundary(data, "Общее хранилище вне Swarm", "Данные") {
+    ContainerDb(db, "Архив", "PostgreSQL + pgvector", "Права, протоколы, векторы, задачи и журнал отправки")
+    ContainerDb(queue, "Очереди", "Redis", "Задания по типу обработки")
+    ContainerDb(files, "Медиа", "S3", "Записи встреч")
+  }
+}
+Rel(user, edge, "Открывает веб-интерфейс", "HTTPS")
+Rel(client, edge, "Вызывает инструменты", "MCP / HTTPS")
+Rel(edge, api, "Распределяет запросы", "HTTP")
+Rel(api, idp, "Проверяет личность", "OIDC")
+Rel(api, code, "Запускает сценарий", "RPC")
+Rel(code, api, "Вызывает разрешённые операции SDK", "RPC")
+Rel(api, db, "Читает и сохраняет данные с учётом прав", "SQL")
+Rel(api, files, "Сохраняет запись", "S3")
+Rel(api, queue, "Ставит задание", "Redis")
+Rel(api, ai, "Формирует ответ по источникам", "HTTPS")
+Rel(stt, queue, "Берёт задания, ставит анализ в очередь")
+Rel(stt, files, "Загружает аудио")
+Rel(stt, db, "Сохраняет сегменты")
+Rel(worker, queue, "Берёт задания анализа")
+Rel(worker, db, "Читает сегменты, пишет индекс и поручения")
+Rel(worker, ai, "Запрашивает анализ и векторы")
+Rel(timer, db, "Выбирает подтверждённые поручения")
+Rel(timer, queue, "Планирует доставку")
+Rel(send, queue, "Берёт уведомления")
+Rel(send, db, "Проверяет и фиксирует отправку")
+Rel(send, chat, "Отправляет напоминание", "HTTPS")
+Rel(chat, user, "Доставляет сообщение")
+@enduml

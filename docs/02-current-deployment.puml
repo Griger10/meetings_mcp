@@ -1,0 +1,35 @@
+@startuml
+title Meetings MCP • Локальное развёртывание Docker Compose
+skinparam componentStyle rectangle
+node "Локальный компьютер" {
+  component "Браузер" as browser
+  component "REST-клиент" as rest
+  component "MCP-клиент" as mcp
+  node "Docker Engine • проект meetings_mcp" {
+    frame "Внутренняя сеть Compose" {
+      node "app • 1 контейнер" as app {
+        component "MeetingsMcp.Host\nASP.NET Core 10 • Kestrel :8080\nRazor Pages / REST / MCP / health" as host
+      }
+      node "db • 1 контейнер" as db {
+        database "postgres:17-alpine\nБаза meetings" as pg
+      }
+    }
+    storage "Том meetings-data" as vol
+  }
+}
+browser --> host : HTTP / и /meetings/*
+rest --> host : HTTP /api/meetings
+mcp --> host : Streamable HTTP /mcp
+host --> pg : EF Core / Npgsql\ndb:5432
+pg --> vol : /var/lib/postgresql/data
+note right of app
+Публикация 127.0.0.1:8080 → 8080
+Ключи команд из окружения.
+После готовности БД приложение
+применяет миграции и загружает демоданные.
+end note
+note right of db
+Проверка pg_isready
+Порт на хосте не опубликован.
+end note
+@enduml
